@@ -58,7 +58,7 @@
             </div>
             <p class="avistamiento-meta">
                 📍 {{ avistamiento.lugar }}
-                {% if avistamiento.zona %} · {{ avistamiento.get_zona_display }}{% endif %}
+                {% if avistamiento.zona %} · {{ avistamiento.zona }}{% endif %}
                 · 📅 {{ avistamiento.fecha|date:"d M Y" }}
                 · 🐦 {{ avistamiento.cantidad }}
             </p>

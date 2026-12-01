@@ -135,6 +135,10 @@ Para detener todo: `DETENER-BIRDWATCH.bat` o `Ctrl+C` en la consola de `runserve
 
 - **Iniciar sesión** (`/entrar/`): campos **Correo electrónico** y **Contraseña**.
   El correo es el identificador de acceso; el `username` interno se genera desde el nombre.
+- Las contraseñas nuevas aceptan de **8 a 128 caracteres** (registro, `/cuenta/` y
+  recuperación); en el ingreso solo se limita el máximo para que una clave corta
+  incorrecta siga contando como intento fallido. El tope se aplica en el servidor
+  y en el navegador.
 - **¿No tienes cuenta?** → `/registrarse/` crea un Usuario (no administrador).
 - **¿Ya tienes cuenta?** → `/entrar/` desde el formulario de registro.
 - **Cambiar nombre o correo** → `/cuenta/` (pide la contraseña actual). El `username`
@@ -167,7 +171,8 @@ BirdNET descarta voces humanas, motores e insectos y exige **≥ 20 % de confian
 ### 4.4 Participar en la comunidad
 
 1. Entra a **Avistamientos** → **Registrar avistamiento**.
-2. Elige la especie, la fecha, el lugar y la zona del parque.
+2. Elige la especie, la fecha y el lugar, y **escribe la zona del parque con tus palabras**
+   (campo libre; las zonas que reportes aparecen después en el filtro del listado).
 3. Añade coordenadas (opcional) y una foto. El **mapa público ya no muestra avistamientos**:
    solo los lugares de observación gestionados por el administrador.
 4. Un administrador aprueba el registro; después puede comentarse y validarse.

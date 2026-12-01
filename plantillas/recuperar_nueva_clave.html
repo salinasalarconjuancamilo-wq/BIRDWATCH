@@ -16,12 +16,13 @@
             {% csrf_token %}
             <div class="campo">
                 <label class="campo-etiqueta" for="id-contrasena1">Nueva contraseña</label>
-                <input type="password" name="contrasena1" id="id-contrasena1" autocomplete="new-password" required>
+                <input type="password" name="contrasena1" id="id-contrasena1" autocomplete="new-password" required minlength="8" maxlength="128">
+                <p class="campo-ayuda">Entre 8 y 128 caracteres.</p>
                 {% for error in form.contrasena1.errors %}<p class="campo-error">{{ error }}</p>{% endfor %}
             </div>
             <div class="campo">
                 <label class="campo-etiqueta" for="id-contrasena2">Confirmar nueva contraseña</label>
-                <input type="password" name="contrasena2" id="id-contrasena2" autocomplete="new-password" required>
+                <input type="password" name="contrasena2" id="id-contrasena2" autocomplete="new-password" required minlength="8" maxlength="128">
                 {% for error in form.contrasena2.errors %}<p class="campo-error">{{ error }}</p>{% endfor %}
             </div>
             <button type="submit" class="boton-entrar">Guardar contraseña</button>

@@ -9,8 +9,15 @@ from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.utils.text import slugify
 
-from .models import Ave
+from aves.models import Ave
 from .usuarios import username_desde_nombre
+
+# Longitud permitida para las contraseñas. El mínimo coincide con el validador
+# por defecto de Django; el máximo evita enviar claves gigantes al hasher.
+CLAVE_MINIMA = 8
+CLAVE_MAXIMA = 128
+ERROR_CLAVE_LARGA = f"La contraseña no puede tener más de {CLAVE_MAXIMA} caracteres."
+ERROR_CLAVE_CORTA = f"La contraseña debe tener al menos {CLAVE_MINIMA} caracteres."
 
 # Formatos y tamaño máximo aceptados para las fotos del carrusel.
 TAMANO_MAXIMO_FOTO = 10 * 1024 * 1024  # 10 MB
@@ -137,7 +144,16 @@ class IngresoForm(forms.Form):
     )
     contrasena = forms.CharField(
         label="Contraseña",
-        widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}),
+        # Aquí solo se limita el máximo: una clave corta incorrecta debe
+        # seguir contando como intento fallido, no rechazarse antes de entrar.
+        max_length=CLAVE_MAXIMA,
+        error_messages={"max_length": ERROR_CLAVE_LARGA},
+        widget=forms.PasswordInput(
+            attrs={
+                "autocomplete": "current-password",
+                "maxlength": str(CLAVE_MAXIMA),
+            }
+        ),
     )
     siguiente = forms.CharField(required=False, widget=forms.HiddenInput())
 
@@ -180,11 +196,35 @@ class RegistroForm(forms.Form):
     )
     contrasena1 = forms.CharField(
         label="Contraseña",
-        widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
+        min_length=CLAVE_MINIMA,
+        max_length=CLAVE_MAXIMA,
+        error_messages={
+            "min_length": ERROR_CLAVE_CORTA,
+            "max_length": ERROR_CLAVE_LARGA,
+        },
+        widget=forms.PasswordInput(
+            attrs={
+                "autocomplete": "new-password",
+                "minlength": str(CLAVE_MINIMA),
+                "maxlength": str(CLAVE_MAXIMA),
+            }
+        ),
     )
     contrasena2 = forms.CharField(
         label="Confirmar contraseña",
-        widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
+        min_length=CLAVE_MINIMA,
+        max_length=CLAVE_MAXIMA,
+        error_messages={
+            "min_length": ERROR_CLAVE_CORTA,
+            "max_length": ERROR_CLAVE_LARGA,
+        },
+        widget=forms.PasswordInput(
+            attrs={
+                "autocomplete": "new-password",
+                "minlength": str(CLAVE_MINIMA),
+                "maxlength": str(CLAVE_MAXIMA),
+            }
+        ),
     )
 
     def clean_nombre(self):
@@ -250,8 +290,20 @@ class CuentaForm(forms.Form):
     )
     contrasena_actual = forms.CharField(
         label="Contraseña actual",
-        widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}),
-        error_messages={"required": "Escribe tu contraseña actual para confirmar el cambio."},
+        min_length=CLAVE_MINIMA,
+        max_length=CLAVE_MAXIMA,
+        widget=forms.PasswordInput(
+            attrs={
+                "autocomplete": "current-password",
+                "minlength": str(CLAVE_MINIMA),
+                "maxlength": str(CLAVE_MAXIMA),
+            }
+        ),
+        error_messages={
+            "required": "Escribe tu contraseña actual para confirmar el cambio.",
+            "min_length": ERROR_CLAVE_CORTA,
+            "max_length": ERROR_CLAVE_LARGA,
+        },
     )
 
     def __init__(self, *args, usuario=None, **kwargs):
@@ -323,11 +375,36 @@ class NuevaClaveForm(forms.Form):
     """Establece la nueva contraseña tras validar el código."""
 
     contrasena1 = forms.CharField(
-        label="Nueva contraseña", widget=forms.PasswordInput(attrs={"autocomplete": "new-password"})
+        label="Nueva contraseña",
+        min_length=CLAVE_MINIMA,
+        max_length=CLAVE_MAXIMA,
+        error_messages={
+            "min_length": ERROR_CLAVE_CORTA,
+            "max_length": ERROR_CLAVE_LARGA,
+        },
+        widget=forms.PasswordInput(
+            attrs={
+                "autocomplete": "new-password",
+                "minlength": str(CLAVE_MINIMA),
+                "maxlength": str(CLAVE_MAXIMA),
+            }
+        ),
     )
     contrasena2 = forms.CharField(
         label="Confirmar nueva contraseña",
-        widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
+        min_length=CLAVE_MINIMA,
+        max_length=CLAVE_MAXIMA,
+        error_messages={
+            "min_length": ERROR_CLAVE_CORTA,
+            "max_length": ERROR_CLAVE_LARGA,
+        },
+        widget=forms.PasswordInput(
+            attrs={
+                "autocomplete": "new-password",
+                "minlength": str(CLAVE_MINIMA),
+                "maxlength": str(CLAVE_MAXIMA),
+            }
+        ),
     )
 
     def clean(self):

@@ -1,4 +1,3 @@
-import json
 from pathlib import Path
 
 from django.conf import settings
@@ -31,10 +30,10 @@ from .forms import (
     RegistroForm,
     VerificarCodigoForm,
 )
+from aves.models import Ave
 from .models import (
     INTENTOS_MAXIMOS,
     MINUTOS_BLOQUEO,
-    Ave,
     CodigoRecuperacion,
     ControlAcceso,
     Deteccion,
@@ -375,17 +374,22 @@ def salir(request):
     return redirect("inicio")
 
 
+# ============================================================
+# IDENTIFICACIÓN POR CANTO (BirdNET)
+# ============================================================
+
+
 @login_required
 @ensure_csrf_cookie
 def identificar(request):
-    """Identificador de aves por sonido con el micrófono y BirdNET."""
+    """Muestra la página del identificador de aves por canto."""
     return render(request, "identificar.html")
 
 
 @login_required
 @require_POST
 def analizar(request):
-    """Recibe la grabación del navegador y la envía a la API BirdNET."""
+    """Recibe el audio grabado, lo envía a BirdNET, guarda detecciones y responde JSON."""
     archivo = request.FILES.get("audio")
     if archivo is None:
         return JsonResponse({"error": "No se recibió ninguna grabación."}, status=400)

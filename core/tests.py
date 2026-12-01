@@ -1,11 +1,13 @@
-"""Pruebas del control de intentos de inicio de sesión."""
+"""Pruebas del control de acceso y de la longitud de las contraseñas."""
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.utils import timezone
 
-from .models import ControlAcceso
+from .forms import CuentaForm, IngresoForm, NuevaClaveForm, RegistroForm
+from .forms import CLAVE_MAXIMA, CLAVE_MINIMA
+from .models import CodigoRecuperacion, ControlAcceso
 
 
 class BloqueoAccesoTests(TestCase):
@@ -144,3 +146,112 @@ class CuentaTests(TestCase):
         self.assertIn("La contraseña actual no es correcta.", respuesta.content.decode())
         self.usuario.refresh_from_db()
         self.assertEqual(self.usuario.email, "maria@example.com")
+
+
+class LongitudClaveTests(TestCase):
+    """Las contraseñas van de 8 a 128 caracteres en todos los formularios."""
+
+    def setUp(self):
+        self.usuario = get_user_model().objects.create_user(
+            username="clave-tests",
+            first_name="María José",
+            email="clave@example.com",
+            password="ClaveSegura123!",
+        )
+
+    def _registro(self, clave):
+        return RegistroForm(
+            {
+                "nombre": "María José",
+                "correo": "clave-nueva@example.com",
+                "contrasena1": clave,
+                "contrasena2": clave,
+            }
+        )
+
+    def test_registro_rechaza_clave_de_5000_caracteres(self):
+        forma = self._registro("a" * 5000)
+        self.assertFalse(forma.is_valid())
+        self.assertIn(
+            "La contraseña no puede tener más de 128 caracteres.",
+            forma.errors["contrasena1"],
+        )
+
+    def test_registro_acepta_clave_de_128_caracteres(self):
+        clave = ("ClaveSegura123!" + "a" * CLAVE_MAXIMA)[:CLAVE_MAXIMA]
+        self.assertTrue(self._registro(clave).is_valid())
+
+    def test_registro_rechaza_clave_corta(self):
+        forma = self._registro("a" * (CLAVE_MINIMA - 1))
+        self.assertFalse(forma.is_valid())
+        self.assertIn(
+            "La contraseña debe tener al menos 8 caracteres.",
+            forma.errors["contrasena1"],
+        )
+
+    def test_registro_por_http_no_crea_usuario_con_clave_larga(self):
+        clave = "a" * 5000
+        respuesta = self.client.post(
+            "/registrarse/",
+            {
+                "nombre": "María José",
+                "correo": "clave-larga@example.com",
+                "contrasena1": clave,
+                "contrasena2": clave,
+            },
+        )
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertContains(
+            respuesta, "La contraseña no puede tener más de 128 caracteres."
+        )
+        self.assertFalse(
+            get_user_model().objects.filter(email="clave-larga@example.com").exists()
+        )
+
+    def test_ingreso_y_cuenta_rechazan_clave_larga(self):
+        larga = "x" * (CLAVE_MAXIMA + 1)
+        entrada = IngresoForm({"correo": self.usuario.email, "contrasena": larga})
+        self.assertFalse(entrada.is_valid())
+        self.assertIn(
+            "La contraseña no puede tener más de 128 caracteres.",
+            entrada.errors["contrasena"],
+        )
+
+        cuenta = CuentaForm(
+            {
+                "nombre": "María José",
+                "correo": self.usuario.email,
+                "contrasena_actual": larga,
+            },
+            usuario=self.usuario,
+        )
+        self.assertFalse(cuenta.is_valid())
+        self.assertIn(
+            "La contraseña no puede tener más de 128 caracteres.",
+            cuenta.errors["contrasena_actual"],
+        )
+
+    def test_nueva_clave_rechaza_clave_larga(self):
+        larga = "x" * (CLAVE_MAXIMA + 1)
+        forma = NuevaClaveForm({"contrasena1": larga, "contrasena2": larga})
+        forma.usuario = self.usuario
+        self.assertFalse(forma.is_valid())
+        self.assertIn(
+            "La contraseña no puede tener más de 128 caracteres.",
+            forma.errors["contrasena1"],
+        )
+
+    def test_plantillas_muestran_el_limite(self):
+        limite = f'maxlength="{CLAVE_MAXIMA}"'
+        for url in ("/registrarse/", "/entrar/"):
+            self.assertContains(self.client.get(url), limite)
+
+        self.client.force_login(self.usuario)
+        self.assertContains(self.client.get("/cuenta/"), limite)
+
+        codigo = CodigoRecuperacion.crear(self.usuario)
+        sesion = self.client.session
+        sesion["recuperar_usuario_id"] = self.usuario.pk
+        sesion["recuperar_codigo_id"] = codigo.pk
+        sesion.save()
+        self.assertContains(self.client.get("/recuperar/nueva-clave/"), limite)

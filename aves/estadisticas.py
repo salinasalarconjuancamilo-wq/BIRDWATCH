@@ -60,7 +60,7 @@ def datos_mapa():
             "cientifico": a.ave.nombre_cientifico,
             "fecha": a.fecha.isoformat(),
             "lugar": a.lugar,
-            "zona": a.get_zona_display() if a.zona else "Sin zona",
+            "zona": a.zona if a.zona else "Sin zona",
             "cantidad": a.cantidad,
             "latitud": float(a.latitud),
             "longitud": float(a.longitud),

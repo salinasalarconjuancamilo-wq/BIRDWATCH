@@ -11,12 +11,23 @@ from core.permisos import es_administrador, solo_administrador, solo_usuario
 
 from .estadisticas import resumen_estadisticas
 from .forms import AvistamientoForm, ComentarioForm
-from .models import Avistamiento, Ave, Validacion, ZONAS_PARQUE
+from .models import Avistamiento, Ave, Validacion
 
 
 def home(request):
     """Portada alterna ``/portada/`` (se conserva por compatibilidad)."""
     return render(request, "aves/home.html")
+
+
+def _zonas_registradas():
+    """Zonas escritas por los usuarios, para el filtro del listado."""
+    zonas = (
+        Avistamiento.objects.exclude(zona="")
+        .order_by("zona")
+        .values_list("zona", flat=True)
+        .distinct()
+    )
+    return [(zona, zona) for zona in zonas]
 
 
 def _consulta_visible(request):
@@ -68,7 +79,7 @@ def lista_avistamientos(request):
         "aves/lista_avistamientos.html",
         {
             "avistamientos": avistamientos,
-            "zonas": ZONAS_PARQUE,
+            "zonas": _zonas_registradas(),
             "especies": Ave.objects.all(),
             "filtros": {"zona": zona, "especie": especie, "q": buscar},
             "pendientes": Avistamiento.objects.filter(aprobado=False).count()
@@ -102,11 +113,7 @@ def crear_avistamiento(request):
     else:
         formulario = AvistamientoForm()
 
-    return render(
-        request,
-        "aves/avistamiento_form.html",
-        {"formulario": formulario, "zonas": ZONAS_PARQUE},
-    )
+    return render(request, "aves/avistamiento_form.html", {"formulario": formulario})
 
 
 @solo_usuario
@@ -131,11 +138,7 @@ def editar_avistamiento(request, pk):
     return render(
         request,
         "aves/avistamiento_form.html",
-        {
-            "formulario": formulario,
-            "zonas": ZONAS_PARQUE,
-            "avistamiento": avistamiento,
-        },
+        {"formulario": formulario, "avistamiento": avistamiento},
     )
 
 
@@ -264,6 +267,4 @@ def estadisticas(request):
     """Panel de estadísticas y destacados de la comunidad."""
     if "estadisticas" not in secciones_activas() and not es_administrador(request.user):
         raise Http404("Esta sección todavía no está disponible.")
-    contexto = resumen_estadisticas()
-    contexto["zonas"] = ZONAS_PARQUE
-    return render(request, "aves/estadisticas.html", contexto)
+    return render(request, "aves/estadisticas.html", resumen_estadisticas())

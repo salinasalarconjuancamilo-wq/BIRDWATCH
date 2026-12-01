@@ -20,23 +20,32 @@ ZONAS_PARQUE = [
 
 
 class Ave(models.Model):
-    """Catálogo de aves que se pueden observar."""
+    """Catálogo unificado de aves (avistamientos y carrusel de portada)."""
 
-    nombre_comun = models.CharField("nombre común", max_length=100, unique=True)
-    nombre_cientifico = models.CharField("nombre científico", max_length=100, blank=True, default="")
+    nombre_comun = models.CharField("nombre común", max_length=120, unique=True)
+    nombre_cientifico = models.CharField("nombre científico", max_length=120, blank=True, default="")
     familia = models.CharField(max_length=100, blank=True, default="")
     color = models.CharField(max_length=100, blank=True, default="")
     tamano = models.CharField("tamaño", max_length=50, blank=True, default="")
     foto_url = models.URLField("foto (URL)", blank=True, default="")
+    imagen = models.CharField(
+        "imagen",
+        max_length=255,
+        blank=True,
+        default="",
+        help_text="Ruta de la imagen dentro de los estáticos, p. ej. img/aves/condor-andino.jpg",
+    )
     descripcion = models.TextField("descripción", blank=True, default="")
     zona = models.CharField(
         "zona habitual", max_length=60, blank=True, default="", choices=ZONAS_PARQUE
     )
+    orden = models.PositiveSmallIntegerField("orden de presentación", default=0)
+    activo = models.BooleanField("mostrar en el carrusel", default=False)
 
     class Meta:
-        verbose_name = "ave del catálogo"
-        verbose_name_plural = "aves del catálogo"
-        ordering = ["nombre_comun"]
+        verbose_name = "ave"
+        verbose_name_plural = "aves"
+        ordering = ["orden", "nombre_comun"]
 
     def __str__(self):
         if self.nombre_cientifico:
@@ -63,7 +72,13 @@ class Avistamiento(models.Model):
     )
     fecha = models.DateField("fecha de la observación")
     lugar = models.CharField("lugar", max_length=120)
-    zona = models.CharField("zona del parque", max_length=60, blank=True, default="", choices=ZONAS_PARQUE)
+    zona = models.CharField(
+        "zona del parque",
+        max_length=120,
+        blank=True,
+        default="",
+        help_text="Escribe la zona con tus propias palabras; no está limitada a una lista.",
+    )
     latitud = models.DecimalField("latitud", max_digits=9, decimal_places=6, null=True, blank=True)
     longitud = models.DecimalField("longitud", max_digits=9, decimal_places=6, null=True, blank=True)
     cantidad = models.PositiveIntegerField("cantidad de aves", default=1)

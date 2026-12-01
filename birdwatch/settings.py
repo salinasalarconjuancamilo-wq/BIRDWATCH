@@ -46,10 +46,11 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "birdwatch.middleware.LimiteSubidaMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
-    "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
@@ -134,6 +135,8 @@ STATIC_ROOT = BASE_DIR / "estaticos-compilados"
 # Fotos de avistamientos y noticias. En produccion servirl con el servidor web.
 MEDIA_URL = "/medios/"
 MEDIA_ROOT = BASE_DIR / "medios"
+DATA_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024  # 5 MB
+FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024  # 5 MB
 
 # ------------------------------------------------------------------ Correo electrónico
 # Por defecto los mensajes se imprimen en la consola (desarrollo). Para envío real,

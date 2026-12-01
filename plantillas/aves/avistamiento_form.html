@@ -31,3 +31,28 @@
     </form>
 </section>
 {% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    var fecha = document.getElementById("id_fecha");
+    if (!fecha) { return; }
+    var hoy = fecha.getAttribute("max") || new Date().toISOString().split("T")[0];
+    fecha.setAttribute("max", hoy);
+
+    function validarFecha() {
+        if (fecha.value && fecha.value > hoy) {
+            fecha.setCustomValidity("La fecha de observación no puede ser futura.");
+            fecha.reportValidity();
+            fecha.value = hoy;
+            setTimeout(function () { fecha.setCustomValidity(""); }, 1500);
+        } else {
+            fecha.setCustomValidity("");
+        }
+    }
+
+    fecha.addEventListener("input", validarFecha);
+    fecha.addEventListener("change", validarFecha);
+})();
+</script>
+{% endblock %}

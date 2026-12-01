@@ -56,6 +56,11 @@ ARCHIVOS_MODELO = {
 }
 
 
+# ============================================================
+# MODELO: descarga y verificación
+# ============================================================
+
+
 def ensure_modelo_local():
     """Descarga los archivos TFLite que falten sin depender de tuc.cloud."""
     carpeta = os.path.dirname(cfg.BIRDNET_MODEL_PATH)
@@ -73,6 +78,11 @@ def ensure_modelo_local():
                 if bloque:
                     archivo.write(bloque)
         os.replace(temporal, destino)
+
+
+# ============================================================
+# CONFIGURACIÓN DEL ANÁLISIS (según meta recibido)
+# ============================================================
 
 
 def preparar_configuracion(meta):
@@ -132,6 +142,11 @@ def preparar_configuracion(meta):
         cfg.SPECIES_LIST = None
 
 
+# ============================================================
+# ANÁLISIS DEL AUDIO
+# ============================================================
+
+
 def analizar_archivo(ruta, modo):
     """Analiza el audio y devuelve la lista [(etiqueta, confianza), ...]."""
     puntajes = {}
@@ -155,8 +170,14 @@ def analizar_archivo(ruta, modo):
     return resultados
 
 
+# ============================================================
+# ENDPOINTS HTTP
+# ============================================================
+
+
 @aplicacion.get("/")
 def raiz():
+    """GET /: comprueba que el servidor BirdNET está activo."""
     return {
         "msg": "Servidor BirdNET para BirdWatch activo",
         "modelo": cfg.MODEL_VERSION,
@@ -165,6 +186,7 @@ def raiz():
 
 @aplicacion.post("/analyze")
 def analizar():
+    """POST /analyze: recibe audio + meta, analiza con BirdNET y devuelve resultados."""
     subida = request.files.get("audio")
     if subida is None:
         request.response.status = 400

@@ -45,6 +45,6 @@
             </a>
         {% endfor %}
     </p>
-    <p>Aliado del proyecto: <strong>{{ aliado }}</strong>.</p>
+    {% if aliado %}<p>Aliado del proyecto: <strong>{{ aliado }}</strong>.</p>{% endif %}
 </section>
 {% endblock %}

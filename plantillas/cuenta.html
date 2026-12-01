@@ -28,7 +28,7 @@
             </div>
             <div class="campo">
                 <label class="campo-etiqueta" for="id-contrasena_actual">Contraseña actual</label>
-                <input type="password" name="contrasena_actual" id="id-contrasena_actual" autocomplete="current-password" required>
+                <input type="password" name="contrasena_actual" id="id-contrasena_actual" autocomplete="current-password" required minlength="8" maxlength="128">
                 <p class="campo-ayuda">Necesaria para confirmar que eres tú.</p>
                 {% for error in form.contrasena_actual.errors %}<p class="campo-error">{{ error }}</p>{% endfor %}
             </div>

@@ -5,8 +5,10 @@ from .models import Ave, Avistamiento, Comentario, Validacion
 
 @admin.register(Ave)
 class AveAdmin(admin.ModelAdmin):
-    list_display = ("nombre_comun", "nombre_cientifico", "familia", "zona", "tamano")
-    list_filter = ("familia", "zona")
+    list_display = ("orden", "nombre_comun", "nombre_cientifico", "familia", "zona", "activo")
+    list_display_links = ("nombre_comun",)
+    list_editable = ("orden", "activo")
+    list_filter = ("activo", "familia", "zona")
     search_fields = ("nombre_comun", "nombre_cientifico")
 
 

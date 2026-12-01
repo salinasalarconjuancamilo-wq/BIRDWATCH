@@ -52,8 +52,12 @@
     padding: clamp(1.2rem, 3vw, 2rem);
     margin: 1.2rem auto;
     max-width: 1100px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 .panel h2 { margin-top: 0; color: var(--verde-bosque); }
+button.boton-ave { padding: 14px 28px; justify-content: center; }
 
 .boton-secundario,
 .boton-peligro {
@@ -160,9 +164,26 @@
     gap: 0.8rem;
     align-items: end;
 }
-.filtros label { display: flex; flex-direction: column; gap: 0.25rem; font-weight: 700; font-size: 0.85rem; color: var(--texto-gris); }
+.filtros label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    font-weight: 700;
+    font-size: 0.85rem;
+    color: var(--texto-gris);
+    flex: 1 1 180px;
+    min-width: 0;
+    max-width: 100%;
+}
 .filtros input, .filtros select,
-.campo input, .campo select, .campo textarea,
+.campo input[type="text"],
+.campo input[type="number"],
+.campo input[type="url"],
+.campo input[type="email"],
+.campo input[type="password"],
+.campo input[type="date"],
+.campo select,
+.campo textarea,
 .formulario-comentario textarea {
     font-family: var(--fuente);
     font-size: 1rem;
@@ -172,6 +193,24 @@
     background: var(--crema);
     color: var(--texto-oscuro);
     width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+.filtros input, .filtros select {
+    height: 44px;
+    text-overflow: ellipsis;
+}
+.filtros .boton-secundario {
+    height: 44px;
+    padding: 0 1.25rem;
+    box-sizing: border-box;
+}
+.campo input:focus, .campo select:focus, .campo textarea:focus,
+.filtros input:focus, .filtros select:focus,
+.formulario-comentario textarea:focus {
+    background: #fff;
+    border-color: var(--verde-hoja);
+    outline: none;
 }
 .campo input[type="file"] { padding: 0.5rem; }
 .campo input[type="checkbox"] { width: auto; }
@@ -201,6 +240,9 @@
     border-radius: var(--radio);
     padding: 1.2rem 1.3rem;
     box-shadow: var(--sombra-suave);
+    min-width: 0;
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 .tarjeta-avistamiento.sin-publicar { border-left-color: var(--naranja); opacity: 0.92; }
 .avistamiento-cabecera h2 { margin: 0; font-size: 1.2rem; }
@@ -217,14 +259,22 @@
 
 /* ---------------- Detalle y comentarios ---------------- */
 .detalle-avistamiento { display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; max-width: 980px; }
+.detalle-datos { min-width: 0; overflow-wrap: anywhere; word-break: break-word; }
 .detalle-datos p { margin: 0.45rem 0; }
 .foto-avistamiento { margin: 1rem 0; }
-.foto-avistamiento img { border-radius: 12px; max-height: 420px; width: auto; }
+.foto-avistamiento img { border-radius: 12px; max-height: 420px; width: auto; max-width: 100%; }
 .foto-avistamiento figcaption { font-size: 0.8rem; color: var(--texto-gris); }
 .detalle-acciones { display: flex; flex-direction: column; gap: 0.7rem; align-items: flex-start; }
 .detalle-acciones form { margin: 0; }
 .comentarios { max-width: 980px; }
-.comentario { border-left: 3px solid var(--verde-claro); padding: 0.4rem 0 0.4rem 1rem; margin-bottom: 0.8rem; }
+.comentario {
+    border-left: 3px solid var(--verde-claro);
+    padding: 0.4rem 0 0.4rem 1rem;
+    margin-bottom: 0.8rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
 .comentario-autor { font-size: 0.85rem; color: var(--verde-medio); margin: 0; }
 .comentario p:last-child { margin: 0.2rem 0 0; }
 .formulario-comentario { display: grid; gap: 0.7rem; justify-items: start; margin-top: 1.2rem; }
@@ -271,10 +321,12 @@
 .guia-paso h3 { color: var(--verde-medio); margin-bottom: 0.4rem; }
 .guia-paso p { margin: 0; }
 
-/* ---------------- Pie de pagina ---------------- */
+/* ---------------- Pie de pagina y ajustes globales ---------------- */
 .pie-frase { color: var(--sol); font-style: italic; font-weight: 700; margin: 0 0 4px; }
 .pie-aliado { color: var(--verde-menta); margin: 6px 0; }
 .pie-enlaces { margin: 6px 0; }
+.pie .pie-enlaces a { color: var(--verde-menta); text-decoration: none; font-weight: 600; }
+.pie .pie-enlaces a:hover { color: var(--sol); text-decoration: underline; }
 .pie-redes { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0.8rem 0; }
 .pie-redes a {
     display: inline-flex;
@@ -289,7 +341,20 @@
     font-size: 0.85rem;
 }
 .pie-redes a:hover { background: var(--verde-medio); }
+.panel .pie-redes a {
+    background: var(--verde-niebla);
+    border-color: var(--verde-menta);
+    color: var(--verde-bosque);
+}
+.panel .pie-redes a:hover { background: var(--verde-menta); color: var(--verde-bosque); }
 .red-icono { font-weight: 800; color: var(--sol); }
+.panel .red-icono { color: var(--verde-medio); }
+
+/* Carrusel y detalle de parque */
+.flecha { top: 130px; }
+.diapositiva-imagen { overflow: hidden; flex-shrink: 0; }
+.diapositiva-imagen img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.parque-hero { margin-top: 1.5rem; }
 
 /* ---------------- Responsivo ---------------- */
 @media (max-width: 860px) {
@@ -305,4 +370,6 @@
     .dato-destacado strong { font-size: 2.1rem; }
     .fila-pendiente { flex-direction: column; align-items: flex-start; }
     .mapa { min-height: 320px; }
+    .filtros { flex-direction: column; align-items: stretch; }
+    .filtros .boton-secundario { width: 100%; }
 }

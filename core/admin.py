@@ -1,14 +1,6 @@
 from django.contrib import admin
 
-from .models import Ave, ControlAcceso, Deteccion
-
-
-@admin.register(Ave)
-class AveAdmin(admin.ModelAdmin):
-    list_display = ("orden", "nombre_comun", "nombre_cientifico", "activo")
-    list_display_links = ("nombre_comun",)
-    list_editable = ("orden", "activo")
-    search_fields = ("nombre_comun", "nombre_cientifico")
+from .models import ControlAcceso, Deteccion
 
 
 @admin.register(Deteccion)

@@ -13,6 +13,10 @@ import urllib.request
 
 from .traducciones import TRADUCCIONES
 
+# ============================================================
+# CONFIGURACIÓN
+# ============================================================
+
 # URL del servicio BirdNET Analyzer (servidor HTTP del paquete birdnet_analyzer).
 BIRDNET_URL = os.environ.get("BIRDNET_URL", "http://localhost:8080")
 
@@ -21,11 +25,7 @@ LATITUD = 4.6267
 LONGITUD = -74.3300
 
 # Confianza mínima (0 a 1) para reportar una identificación.
-# BirdNET asigna alguna probabilidad a cualquier sonido (voz humana, ruido,
-# música...), por eso conviene un umbral alto: con 0.20 se descartan las
-# coincidencias débiles y las aves reales (que suelen superar 0.30) siguen
-# apareciendo. Antes se mostraba desde 0.01 (1%), lo que producía falsos
-# positivos con voces humanas.
+# Con 0.20 se descartan coincidencias débiles; aves reales suelen superar 0.30.
 CONFIANZA_MINIMA = 0.20
 
 # Clases de BirdNET que NO son aves. Se descartan SIEMPRE, sin importar su
@@ -86,6 +86,11 @@ INSTRUCCIONES = (
 )
 
 
+# ============================================================
+# FUNCIONES AUXILIARES
+# ============================================================
+
+
 def comprobar_servicio(tiempo_fuera=3):
     """Indica si el servicio BirdNET está activo (True) o no (False)."""
     try:
@@ -125,6 +130,11 @@ def _interpretar_etiqueta(etiqueta, confianza):
         "tipo_sonido": TIPOS_SONIDO.get(tipo, tipo),
         "confianza": round(float(confianza), 4),
     }
+
+
+# ============================================================
+# FUNCIÓN PRINCIPAL: enviar audio a BirdNET
+# ============================================================
 
 
 def analizar_audio(datos_wav, nombre="grabacion.wav"):

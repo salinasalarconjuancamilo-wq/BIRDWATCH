@@ -6,7 +6,7 @@ from pathlib import Path
 from django.contrib.auth.models import User
 from django.core.management.base import BaseCommand
 
-from core.models import Ave
+from aves.models import Ave
 
 ARCHIVO = Path(__file__).resolve().parents[2] / "data" / "aves.json"
 
@@ -50,13 +50,16 @@ class Command(BaseCommand):
 
         datos = json.loads(ARCHIVO.read_text(encoding="utf-8"))
         for dato in datos:
-            Ave.objects.update_or_create(
-                nombre_cientifico=dato["nombre_cientifico"],
-                defaults={
-                    "nombre_comun": dato["nombre_comun"],
-                    "descripcion": dato["descripcion"],
-                    "imagen": dato["imagen"],
-                    "orden": dato["orden"],
-                },
-            )
+            ave = Ave.objects.filter(nombre_cientifico__iexact=dato["nombre_cientifico"]).first()
+            if ave is None:
+                ave = Ave.objects.filter(nombre_comun__iexact=dato["nombre_comun"]).first()
+            if ave is None:
+                ave = Ave(nombre_comun=dato["nombre_comun"])
+            ave.nombre_comun = dato["nombre_comun"]
+            ave.nombre_cientifico = dato["nombre_cientifico"]
+            ave.descripcion = dato["descripcion"]
+            ave.imagen = dato["imagen"]
+            ave.orden = dato["orden"]
+            ave.activo = True
+            ave.save()
         self.stdout.write(self.style.SUCCESS(f"{len(datos)} aves cargadas en la base de datos."))
