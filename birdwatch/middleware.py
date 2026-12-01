@@ -1,11 +1,16 @@
-"""Middleware para responder con un mensaje amigable si se supera el límite de subida."""
-from django.contrib import messages
+"""Middleware de protección frente a cargas excesivas de datos."""
 from django.core.exceptions import RequestDataTooBig
-from django.shortcuts import redirect
+from django.http import HttpResponseBadRequest
 
 
-class LimiteSubidaMiddleware:
-    """Captura RequestDataTooBig y redirige con un mensaje claro en lugar de mostrar error 500."""
+class LimiteCargaMiddleware:
+    """Evita que RequestDataTooBig llegue como excepción no controlada.
+
+    Las vistas que esperan texto del usuario (por ejemplo la publicación de
+    comentarios) capturan la excepción por sí mismas para mostrar un aviso y
+    redirigir. Este middleware cubre cualquier otro endpoint y garantiza una
+    respuesta 400 genérica, sin trazas internas.
+    """
 
     def __init__(self, get_response):
         self.get_response = get_response
@@ -14,8 +19,7 @@ class LimiteSubidaMiddleware:
         try:
             return self.get_response(request)
         except RequestDataTooBig:
-            messages.error(
-                request,
-                "Los datos o el archivo enviados superan el límite máximo permitido (5 MB).",
+            return HttpResponseBadRequest(
+                "La solicitud es demasiado grande. Reduce el tamaño del texto o "
+                "de los archivos e inténtalo de nuevo."
             )
-            return redirect(request.get_full_path() or "/")

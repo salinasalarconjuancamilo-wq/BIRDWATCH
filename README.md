@@ -146,8 +146,18 @@ Para detener todo: `DETENER-BIRDWATCH.bat` o `Ctrl+C` en la consola de `runserve
 - **¿Olvidaste tu contraseña?** → `/recuperar/` envía un código de 6 dígitos al correo,
   se valida en `/recuperar/verificar/` y se guarda la nueva clave en `/recuperar/nueva-clave/`.
 
-En desarrollo el correo se imprime en la consola de Django (`EMAIL_BACKEND=console`). Para enviarlo
-de verdad configura estas variables antes de iniciar:
+El código vale 15 minutos y se puede usar una sola vez. Cambiar la clave también
+levanta el bloqueo por intentos fallidos y permite entrar con la nueva contraseña.
+
+En desarrollo (sin SMTP) el correo se imprime en la consola de Django y, para que
+el flujo se pueda probar sin leer la consola, **el código se muestra en la pantalla
+de verificación** (`/recuperar/verificar/`) bajo el aviso «Modo local». Con SMTP
+configurado el código nunca se muestra en la web: solo llega al correo.
+
+> Las cuentas sembradas con correos `@birdwatch.local` no son enrutables por SMTP.
+> Si vas a configurar envío real, cambia primero el correo en **Mi cuenta** (`/cuenta/`).
+
+Para enviar el correo de verdad configura estas variables antes de iniciar:
 
 ```
 set EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend
@@ -294,6 +304,8 @@ Solo el superadministrador. Entra a `/carrusel/` (enlace **Carrusel** en la cabe
 
 - **Añadir un ave** con foto (JPG/PNG ≤ 10 MB; se reduce a 1280 px).
 - **Editar**, **ordenar** (▲ ▼), **ocultar/mostrar** y **eliminar**.
+- **Eliminar parque**: desde `/contenido/admin/parques/` (apartado 10) hay un botón
+  **Eliminar parque** en cada fila y en la página del carrusel. Borra también sus fotos.
 - Los cambios se ven al instante en `/`.
 
 También se puede gestionar desde `/admin/`, pero el panel Carrusel es el recomendado.
@@ -343,6 +355,10 @@ Entra a `/contenido/admin/parques/` (enlace **Parques admin** en la cabecera) y 
 - **Ocultar/mostrar** una foto sin borrarla.
 - **Eliminar** la foto (también borra el archivo de `medios/parques/`).
 
+Para borrar el parque completo, pulsa **Eliminar parque** en el listado
+`/contenido/admin/parques/` o en la cabecera de su carrusel de fotos. Pide
+confirmación y elimina también la portada, las fotos y la página del parque.
+
 Los cambios se ven de inmediato en la página pública del parque. El panel de fotos
 también es accesible desde el botón **Editar carrusel** en la propia página del parque.
 
@@ -359,7 +375,37 @@ también es accesible desde el botón **Editar carrusel** en la propia página d
 | `DATABASE_URL` | Cadena PostgreSQL, p. ej. `postgres://usuario:clave@servidor:5432/birdwatch`. |
 | `BIRDNET_URL` | URL del analizador (por defecto `http://localhost:8080`). |
 | `DJANGO_CSRF_ORIGINS` | Orígenes adicionales para HTTPS. |
-| `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=0` | Para un despliegue real. |
+| `DJANGO_SECRET_KEY` | Secreto obligatorio en producción (nunca el valor por defecto). |
+| `DJANGO_DEBUG=1` | **Solo desarrollo local**. Por defecto es `0` (seguro). |
+| `DJANGO_ALLOWED_HOSTS` | Hosts públicos permitidos, separados por comas. Por defecto solo localhost. |
+
+### Seguridad y validaciones aplicadas (informe QA v4.0)
+
+- `DEBUG` nace desactivado, `ALLOWED_HOSTS` es explícito y hay páginas propias
+  para los errores 400, 403, 404 y 500 (`plantillas/400.html`, etc.). El script
+  `INICIAR-BIRDWATCH.bat` activa `DJANGO_DEBUG=1` únicamente para el arranque local.
+- Los comentarios están limitados a 1000 caracteres (`maxlength` + `CharField`).
+  Las cargas que superen `DATA_UPLOAD_MAX_MEMORY_SIZE` se capturan en la vista y
+  en `birdwatch/middleware.py`, con un mensaje amigable en vez de una traza.
+- El formulario de avistamiento exige campos obligatorios marcados con `*`,
+  rechaza etiquetas HTML y cadenas de solo símbolos, limita longitudes, impide
+  fechas futuras y valida la geocerca regional (latitud 4.0–5.2, longitud -75.0–-73.5).
+- Un usuario no puede validar sus propios avistamientos (botón oculto y bloqueo en
+  el backend).
+- "Mi cuenta" rechaza dominios de correo no enrutables (`@localhost`, `.local`,
+  IPs) y nombres reservados (`admin`, `administrador`, `soporte`, `birdwatch`, …).
+- Las tarjetas y los comentarios contienen texto largo sin desbordarse; el pie usa
+  *sticky footer* y el mapa restringe el encuadre (`minZoom`, `maxBounds`,
+  `noWrap`) y cambia a OpenStreetMap si fallan las teselas de Esri.
+
+Para verificar los cambios con SQLite:
+
+```
+set DB_ENGINE=sqlite
+set DJANGO_DEBUG=0
+python manage.py test
+```
+
 
 Las redes sociales y la frase inspiradora se editan en un solo lugar:
 `birdwatch/settings.py` (`REDES_SOCIALES`, `FRASE_INSPIRADORA`, `ALIADO`).
