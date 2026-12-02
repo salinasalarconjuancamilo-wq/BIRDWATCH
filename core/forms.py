@@ -10,13 +10,9 @@ from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.utils.text import slugify
 
-<<<<<<< HEAD
 from aves.models import Ave
-from .usuarios import username_desde_nombre
-=======
-from .models import Ave
+
 from .usuarios import es_nombre_reservado, username_desde_nombre
->>>>>>> 884ebe05f3ef7f2cc80e2f006c036d2459d3feac
 
 # Longitud permitida para las contraseñas. El mínimo coincide con el validador
 # por defecto de Django; el máximo evita enviar claves gigantes al hasher.
