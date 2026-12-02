@@ -7,6 +7,7 @@ Uso:
 Aplica las migraciones y siembra usuarios, aves, lugares, noticias y preguntas.
 Es idempotente: se puede ejecutar varias veces sin duplicar datos.
 """
+import os
 from pathlib import Path
 
 from django.conf import settings
@@ -74,5 +75,6 @@ class Command(BaseCommand):
         self.stdout.write("Inicia la aplicación con:")
         self.stdout.write("    python manage.py runserver")
         self.stdout.write("")
+        clave = os.environ.get("BIRDWATCH_ADMIN_PASSWORD", "1234")
         self.stdout.write("Acceso del superadministrador:")
-        self.stdout.write("    correo: user@birdwatch.local    contraseña: 1234")
+        self.stdout.write(f"    correo: user@birdwatch.local    contraseña: {clave}")

@@ -2,8 +2,9 @@
 
 BIRDWATCH graba el audio en el navegador, lo envía a este backend Django y
 este lo reenvía al servidor HTTP de BirdNET Analyzer (paquete de Python
-`birdnet_analyzer`, ejecutado con INICIAR-BIRDWATCH.bat o el servicio que
-el proyecto tenga configurado en la variable BIRDNET_URL).
+`birdnet_analyzer`, iniciado automáticamente por `python manage.py runserver`
+o manualmente con `python servidor_birdnet.py`). La URL se puede cambiar con
+la variable de entorno BIRDNET_URL.
 """
 import datetime
 import json
@@ -80,9 +81,9 @@ TIPOS_SONIDO = {
 
 INSTRUCCIONES = (
     "No fue posible conectar con el servicio de identificación BirdNET. "
-    "Inicia el analizador ejecutando el archivo INICIAR-BIRDWATCH.bat "
-    "(o el comando: python -m birdnet_analyzer.server --host 127.0.0.1 --port 8080) "
-    "y vuelve a intentarlo."
+    "Inicia la aplicación con «python manage.py runserver» (levanta BirdNET "
+    "automáticamente) o ejecuta manualmente "
+    "«python servidor_birdnet.py --host 127.0.0.1 --port 8080» y vuelve a intentarlo."
 )
 
 
@@ -146,6 +147,12 @@ def analizar_audio(datos_wav, nombre="grabacion.wav"):
 
     Lanza RuntimeError cuando el servicio no está disponible.
     """
+    # El nombre lo envía el navegador: se limpia para no inyectar saltos de
+    # línea ni comillas en la cabecera multipart.
+    nombre = os.path.basename(str(nombre or "grabacion.wav"))
+    nombre = nombre.replace('"', "").replace("\r", "").replace("\n", "")
+    nombre = nombre or "grabacion.wav"
+
     meta = {
         "filename": nombre,
         # Ubicación: solo se envía cuando FILTRAR_POR_REGION es True; si no,

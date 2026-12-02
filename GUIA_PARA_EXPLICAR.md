@@ -22,26 +22,82 @@ Esta guía te ayuda a explicar el proyecto **BirdWatch** de forma clara y ordena
 
 ## 2. Cómo ejecutar el proyecto
 
+**Requisito obligatorio:** PostgreSQL (no se admite SQLite). La conexión se toma
+de `DATABASE_URL`; si no se define, usa
+`postgres://birdwatch:birdwatch@localhost:5432/birdwatch`.
+
+Si es la primera vez, crea la base y el usuario desde `psql`:
+
+```sql
+CREATE ROLE birdwatch LOGIN PASSWORD 'birdwatch' CREATEDB;
+CREATE DATABASE birdwatch OWNER birdwatch;
+```
+
 Desde la carpeta del proyecto:
 
 ```bat
-env\Scripts\python.exe manage.py preparar
-env\Scripts\python.exe manage.py runserver
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe manage.py preparar
+.venv\Scripts\python.exe manage.py runserver
 ```
-
-O en Windows: `INICIAR-BIRDWATCH.bat`.
 
 - **Web Django**: http://localhost:3000
 - **Servicio BirdNET**: http://127.0.0.1:8080
 
-`runserver` está personalizado: además de levantar Django, inicia automáticamente `servidor_birdnet.py` si el puerto 8080 está libre.
+`runserver` está personalizado: además de levantar Django, inicia automáticamente
+`servidor_birdnet.py` si el puerto 8080 está libre. Para arrancar solo la web:
+`python manage.py runserver --sin-birdnet`.
 
-Si PostgreSQL no está disponible, se puede usar SQLite:
+> El `runserver` del proyecto también sirve `estaticos/` y `medios/` aunque
+> `DEBUG=0`, para que la web se vea con estilos en local. En producción esos
+> archivos los sirve el servidor web (Nginx/Apache), no Django.
+
+> **Solo PostgreSQL:** `settings.py` valida que `DATABASE_URL` empiece por
+> `postgres://` o `postgresql://`. Si se intenta otro motor, Django se detiene
+> con `ImproperlyConfigured`. Ya no existe `DB_ENGINE` ni `db.sqlite3`.
+
+### 2.1 Base de datos (solo PostgreSQL)
+
+| Pieza | Qué hace |
+|---|---|
+| `birdwatch/settings.py` | Lee `DATABASE_URL` y construye `DATABASES` con `django.db.backends.postgresql`. |
+| `core/management/commands/preparar.py` | Comprueba la conexión y, si falla, muestra las instrucciones para crear el rol y la base. |
+| `core/views.py::estado` | Responde siempre `{"motor": "postgres", "postgres": true, ...}`. |
+| `manage.py test` | Crea la base temporal `test_birdwatch` (el rol necesita `CREATEDB`). |
+
+El valor por defecto es `postgres://birdwatch:birdwatch@localhost:5432/birdwatch`
+y se puede cambiar sin tocar el código:
 
 ```bat
-set DB_ENGINE=sqlite
-env\Scripts\python.exe manage.py runserver
+set DATABASE_URL=postgres://usuario:clave@servidor:5432/basedatos
 ```
+
+### 2.2 Correo real (recuperación de contraseña)
+
+Sin SMTP, el código de recuperación solo aparece en la consola y en la web
+(modo local). Para que llegue de verdad al correo, crea un archivo `.env` en la
+carpeta del proyecto (hay una plantilla en `.env.example`) y completa:
+
+```dotenv
+EMAIL_HOST=smtp.gmail.com
+EMAIL_PORT=587
+EMAIL_USE_TLS=1
+EMAIL_HOST_USER=tucorreo@gmail.com
+EMAIL_HOST_PASSWORD=contraseña_de_aplicacion
+EMAIL_FROM=BirdWatch <tucorreo@gmail.com>
+```
+
+- En Gmail hay que activar la verificación en dos pasos y crear una
+  **Contraseña de aplicación** (<https://myaccount.google.com/apppasswords>).
+- `settings.py` carga `.env` automáticamente y activa el backend SMTP en cuanto
+  existe `EMAIL_HOST`.
+- Con SMTP configurado, el código **nunca** se muestra en la web: solo llega al
+  correo.
+- Prueba rápida: `python manage.py probar_correo tu_correo@gmail.com`.
+- Configuración guiada (recomendada): `python manage.py configurar_correo`.
+  Pregunta proveedor, correo y contraseña de aplicación, escribe el `.env` y
+  manda una prueba real; si falla, no guarda nada.
 
 ---
 
@@ -58,7 +114,13 @@ env\Scripts\python.exe manage.py runserver
 | `estaticos/` | CSS, JS, imágenes. |
 | `medios/` | Archivos subidos por usuarios (fotos). |
 | `servidor_birdnet.py` | Servidor HTTP que recibe audio y ejecuta el modelo BirdNET. |
-| `db.sqlite3` | Base de datos SQLite local (cuando se usa SQLite). |
+| `requirements.txt` | Dependencias: Django, psycopg (PostgreSQL), BirdNET, Pillow, bottle, requests. |
+| `DATABASE_URL` (variable de entorno) | Configuración de la conexión PostgreSQL; los archivos `.env` están ignorados por git. |
+
+> **Repositorio limpio:** no se versionan archivos generados ni basura:
+> `__pycache__/`, `*.pyc`, `.venv/`, `medios/`, `estaticos-compilados/`,
+> `.env`, `*.log` y `*.wav` están en `.gitignore`. El proyecto tampoco incluye
+> `db.sqlite3` porque la base siempre es PostgreSQL.
 
 ---
 
@@ -199,7 +261,7 @@ Aquí está la parte Django que atiende peticiones del usuario.
 | `identificar(request)` | `/identificar/` | Renderiza la página del micrófono. Requiere login. |
 | `analizar(request)` | `/analizar/` | Recibe audio por POST, valida, llama BirdNET, guarda detecciones válidas y responde JSON. |
 | `historial(request)` | `/historial/` | Devuelve las últimas 50 detecciones del usuario en JSON. |
-| `estado(request)` | `/estado/` | Indica si la BD es SQLite/Postgres y si BirdNET está activo. |
+| `estado(request)` | `/estado/` | Confirma el motor PostgreSQL fijo y si BirdNET está activo. |
 
 ### Otras vistas importantes
 - **Inicio/carrusel**: `inicio`, `carrusel_*`.
@@ -317,7 +379,7 @@ Archivos clave: `models.py`, `views.py`, `forms.py`, `urls.py`.
 | **POST** | Método HTTP usado para enviar datos/archivos. |
 | **JSON** | Formato de texto para intercambiar datos entre frontend y backend. |
 | **CSRF** | Protección de seguridad para formularios/peticiones POST. |
-| **SQLite** | Base de datos en un archivo local, fácil para desarrollo. |
+| **PostgreSQL** | Base de datos relacional que usa el proyecto; se configura con `DATABASE_URL`. |
 | **Migración** | Cambio versionado en la estructura de la base de datos. |
 
 ---

@@ -12,7 +12,11 @@ __pycache__/
 
 # Django
 estaticos-compilados/
-db.sqlite3
+
+# Variables de entorno locales (DATABASE_URL, claves, SMTP)
+.env
+.env.*
+!.env.example
 
 # Fotos subidas por la comunidad (se generan en cada equipo)
 medios/

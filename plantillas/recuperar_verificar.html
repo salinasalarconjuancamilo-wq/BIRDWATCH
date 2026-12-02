@@ -12,9 +12,11 @@
 
         {% if codigo_local %}
         <div class="codigo-local" role="status">
-            <span>Modo local (sin correo saliente): tu código es</span>
+            <span>Modo local (aún no hay correo saliente configurado): tu código es</span>
             <strong class="codigo-local-valor">{{ codigo_local }}</strong>
-            <small>Válido solo en este equipo. No lo compartas.</small>
+            <small>Válido solo en este equipo. No lo compartas.<br>
+            Para recibirlo en tu correo, configura EMAIL_HOST en el archivo
+            <code>.env</code> y reinicia el servidor.</small>
         </div>
         {% endif %}
 

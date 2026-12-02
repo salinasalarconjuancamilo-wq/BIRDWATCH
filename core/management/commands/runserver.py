@@ -58,6 +58,14 @@ class Command(RunserverCommand):
         if not options.get("addrport"):
             options["addrport"] = "0.0.0.0:3000"
 
+        # ``runserver`` es el servidor de desarrollo: debe mostrar la web con
+        # sus estilos aunque DEBUG esté desactivado (el valor seguro por
+        # defecto). En producción los estáticos y medios los sirve el servidor
+        # web real (Nginx, Apache...), no Django.
+        if options.get("use_static_handler", True):
+            options["insecure_serving"] = True
+        os.environ.setdefault("BIRDWATCH_SERVIR_MEDIOS", "1")
+
         # Con el recargador automático, solo el proceso padre arranca BirdNET.
         if os.environ.get("RUN_MAIN") != "true":
             self._iniciar_birdnet()

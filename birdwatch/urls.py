@@ -1,8 +1,11 @@
 """URLs principales del proyecto BIRDWATCH."""
+import os
+import re
+
 from django.conf import settings
-from django.conf.urls.static import static
 from django.contrib import admin
-from django.urls import include, path
+from django.urls import include, path, re_path
+from django.views.static import serve
 
 from aves import views as aves_views
 
@@ -28,6 +31,14 @@ urlpatterns = [
     path("", include("core.urls")),
 ]
 
-# Servir las fotos subidas en desarrollo (DEBUG=True).
-if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+# Servir las fotos subidas en desarrollo: con DEBUG=True o al usar el
+# ``runserver`` del proyecto (que marca BIRDWATCH_SERVIR_MEDIOS). En
+# producción los medios los sirve el servidor web, no Django.
+if settings.DEBUG or os.environ.get("BIRDWATCH_SERVIR_MEDIOS") == "1":
+    urlpatterns += [
+        re_path(
+            r"^%s(?P<path>.*)$" % re.escape(settings.MEDIA_URL.lstrip("/")),
+            serve,
+            {"document_root": settings.MEDIA_ROOT},
+        )
+    ]

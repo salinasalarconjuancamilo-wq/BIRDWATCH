@@ -6,7 +6,7 @@ from django.core import mail
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
-from .models import ControlAcceso
+from .models import CodigoRecuperacion, ControlAcceso
 
 
 class BloqueoAccesoTests(TestCase):
@@ -145,3 +145,74 @@ class CuentaTests(TestCase):
         self.assertIn("La contraseña actual no es correcta.", respuesta.content.decode())
         self.usuario.refresh_from_db()
         self.assertEqual(self.usuario.email, "maria@example.com")
+
+
+@override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+class RecuperacionCorreoTests(TestCase):
+    """Con un backend de correo real el código viaja por email, no por la web."""
+
+    def setUp(self):
+        self.usuario = get_user_model().objects.create_user(
+            username="recuperar",
+            first_name="Recuperar",
+            email="recuperar@example.com",
+            password="ClaveSegura123!",
+        )
+
+    def test_envia_el_codigo_por_correo(self):
+        respuesta = self.client.post("/recuperar/", {"correo": self.usuario.email})
+
+        self.assertEqual(respuesta.status_code, 302)
+        self.assertEqual(respuesta.url, "/recuperar/verificar/")
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, [self.usuario.email])
+
+        registro = (
+            CodigoRecuperacion.objects.filter(usuario=self.usuario)
+            .order_by("-creado_en")
+            .first()
+        )
+        self.assertIsNotNone(registro)
+        self.assertIn(registro.codigo, mail.outbox[0].body)
+        # Con SMTP real el código nunca queda en la sesión (no se muestra en la web).
+        self.assertNotIn("recuperar_codigo_local", self.client.session)
+
+    def test_correo_desconocido_no_envia_nada(self):
+        respuesta = self.client.post("/recuperar/", {"correo": "nadie@example.com"})
+
+        self.assertEqual(respuesta.status_code, 302)
+        self.assertEqual(len(mail.outbox), 0)
+
+
+class ConfigurarCorreoTests(TestCase):
+    """El comando configurar_correo deja el .env limpio y sin duplicados."""
+
+    def test_guarda_las_variables_una_sola_vez(self):
+        import tempfile
+        from pathlib import Path
+
+        from core.management.commands.configurar_correo import guardar_env
+
+        with tempfile.TemporaryDirectory() as carpeta:
+            ruta = Path(carpeta) / ".env"
+            ruta.write_text(
+                "# comentario\nDATABASE_URL=postgres://x\n"
+                "# EMAIL_HOST=viejo\nEMAIL_PORT=999\notra=1\n",
+                encoding="utf-8",
+            )
+            guardar_env(
+                ruta,
+                {
+                    "EMAIL_HOST": "smtp.gmail.com",
+                    "EMAIL_PORT": "587",
+                    "EMAIL_HOST_USER": "nuevo@gmail.com",
+                },
+            )
+            texto = ruta.read_text(encoding="utf-8")
+
+        self.assertIn("EMAIL_HOST=smtp.gmail.com", texto)
+        self.assertIn("EMAIL_PORT=587", texto)
+        self.assertIn("DATABASE_URL=postgres://x", texto)
+        self.assertIn("otra=1", texto)
+        self.assertNotIn("EMAIL_PORT=999", texto)
+        self.assertEqual(texto.count("EMAIL_HOST="), 1)

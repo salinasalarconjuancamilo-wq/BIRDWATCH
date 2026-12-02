@@ -60,28 +60,30 @@ usa el correo `user@birdwatch.local`; la clave inicial se toma de `BIRDWATCH_ADM
 
 ---
 
-## 3. Inicio rápido (tres comandos)
+## 3. Inicio rápido
 
 Requisitos: **Python 3.12 o superior** y **PostgreSQL** (servicio local en el puerto 5432).
-Si no quieres usar PostgreSQL, define `DB_ENGINE=sqlite` y se empleará `db.sqlite3`.
+BirdWatch funciona **únicamente con PostgreSQL**; no hay modo SQLite ni
+`DB_ENGINE`.
 
 ```bat
-python -m venv env --system-site-packages
-env\Scripts\python.exe -m pip install -r requirements.txt
-env\Scripts\python.exe manage.py preparar
-env\Scripts\python.exe manage.py runserver
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe manage.py preparar
+.venv\Scripts\python.exe manage.py runserver
 ```
 
-> En este equipo el entorno virtual se llama `env`. El script `INICIAR-BIRDWATCH.bat`
-> detecta `env` o `.venv` y usa SQLite automáticamente si PostgreSQL no autentica.
+> Si ya tienes un entorno virtual creado (`env` o `.venv`), actívalo y usa
+> `python manage.py ...`. No hace falta ningún script `.bat`.
 
 La aplicación queda en <http://localhost:3000>.
 
 - `preparar` aplica las migraciones y siembra los datos iniciales (usuarios, aves,
   parques del mapa, secciones, noticias y preguntas). Es **idempotente**.
 - `runserver` inicia **Django en el puerto 3000 y BirdNET en el 8080 automáticamente**.
-  La primera vez BirdNET tarda unos 15 segundos en cargar el modelo (224 MB).
-  Si quieres arrancar solo la web: `python manage.py runserver --sin-birdnet`.
+  La primera identificación descarga el modelo V2.4 (unos 56 MB) y puede tardar
+  un par de minutos. Si quieres arrancar solo la web:
+  `python manage.py runserver --sin-birdnet`.
 
 ### Base de datos PostgreSQL
 
@@ -89,18 +91,29 @@ La conexión por defecto es `postgres://birdwatch:birdwatch@localhost:5432/birdw
 Si es la primera vez en el equipo, crea el usuario y la base desde `psql` como superusuario:
 
 ```sql
-CREATE ROLE birdwatch LOGIN PASSWORD 'birdwatch';
+CREATE ROLE birdwatch LOGIN PASSWORD 'birdwatch' CREATEDB;
 CREATE DATABASE birdwatch OWNER birdwatch;
 ```
 
-Para usar otra base o servidor:
+> `CREATEDB` solo es necesario para ejecutar `manage.py test` (Django crea una
+> base temporal). Si no quieres darlo, ejecuta las pruebas como `postgres`.
+
+Para usar otra base o servidor define `DATABASE_URL` (solo se aceptan URLs
+`postgres://` o `postgresql://`; cualquier otro motor detiene el arranque con un
+error claro):
 
 ```bat
 set DATABASE_URL=postgres://usuario:clave@servidor:5432/basedatos
 ```
 
-> También existe el modo SQLite (`set DB_ENGINE=sqlite`) solo para pruebas rápidas
-> sin PostgreSQL; no se usa en producción.
+Problemas típicos:
+
+| Error | Solución |
+|---|---|
+| `connection refused` | Inicia el servicio `postgresql-x64-18` y confirma el puerto 5432. |
+| `password authentication failed` | Revisa usuario, clave y nombre de la base en `DATABASE_URL`. |
+| `permission denied to create database` | Ejecuta `ALTER ROLE birdwatch CREATEDB;` como `postgres`. |
+| `DATABASE_URL debe ser una URL de PostgreSQL` | Usa `postgres://…` o `postgresql://…`; no se admite SQLite. |
 
 Los datos que siembra `preparar`:
 
@@ -116,13 +129,18 @@ Los datos que siembra `preparar`:
 ### 4.1 Iniciar
 
 - **Opción recomendada:** `python manage.py runserver` (levanta web + BirdNET).
-- **Atajo en Windows:** doble clic en **`INICIAR-BIRDWATCH.bat`**.
-
-> El atajo usa el entorno `env` (o `.venv`) y comprueba PostgreSQL antes de arrancar:
-> si no está activo o las credenciales fallan, se inicia con `DB_ENGINE=sqlite`.
+- Antes de arrancar, comprueba que el servicio de PostgreSQL esté activo y que
+  `DATABASE_URL` (o la conexión por defecto) sea correcta.
 
 La web queda en <http://localhost:3000> y BirdNET en el puerto 8080.
-Para detener todo: `DETENER-BIRDWATCH.bat` o `Ctrl+C` en la consola de `runserver`.
+Para detener todo: `Ctrl+C` en la consola de `runserver`.
+
+> **Si la página se ve sin estilos** (texto suelto, sin colores ni carrusel) es
+> porque se está usando un servidor distinto de `runserver` con `DEBUG=0`.
+> `python manage.py runserver` sirve automáticamente `estaticos/` y `medios/`
+> aunque `DEBUG` esté desactivado; los cambios de CSS/JS se ven al recargar.
+> Si aun así falla, limpia la caché del navegador o prueba en una ventana
+> incógnito.
 
 > Si prefieres arrancar los servicios por separado:
 >
@@ -157,17 +175,56 @@ configurado el código nunca se muestra en la web: solo llega al correo.
 > Las cuentas sembradas con correos `@birdwatch.local` no son enrutables por SMTP.
 > Si vas a configurar envío real, cambia primero el correo en **Mi cuenta** (`/cuenta/`).
 
-Para enviar el correo de verdad configura estas variables antes de iniciar:
+Para enviar el correo de verdad, crea el archivo `.env` (puedes copiar
+`.env.example`) y completa los datos de tu proveedor. No hace falta reiniciar
+nada más: `settings.py` lee `.env` automáticamente.
 
+**Gmail** (lo más común):
+
+1. Activa la **verificación en dos pasos** en tu cuenta de Google.
+2. Entra a <https://myaccount.google.com/apppasswords>.
+3. Crea una **Contraseña de aplicación** (16 caracteres) y cópiala.
+4. En `.env` descomenta y completa:
+
+```dotenv
+EMAIL_HOST=smtp.gmail.com
+EMAIL_PORT=587
+EMAIL_USE_TLS=1
+EMAIL_USE_SSL=0
+EMAIL_HOST_USER=tucorreo@gmail.com
+EMAIL_HOST_PASSWORD=abcdabcdabcdabcd
+EMAIL_FROM=BirdWatch <tucorreo@gmail.com>
 ```
-set EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend
-set EMAIL_HOST=smtp.tuservidor.com
-set EMAIL_PORT=587
-set EMAIL_HOST_USER=tu-usuario
-set EMAIL_HOST_PASSWORD=tu-clave
-set EMAIL_FROM=BirdWatch <no-reply@birdwatch.local>
-set CODIGO_RECUPERACION_MINUTOS=15
+
+**Outlook / Hotmail**:
+
+```dotenv
+EMAIL_HOST=smtp-mail.outlook.com
+EMAIL_PORT=587
+EMAIL_USE_TLS=1
+EMAIL_HOST_USER=tucorreo@outlook.com
+EMAIL_HOST_PASSWORD=tu_clave_de_aplicacion
+EMAIL_FROM=BirdWatch <tucorreo@outlook.com>
 ```
+
+> Si tu proveedor usa el puerto **465**, configura `EMAIL_USE_SSL=1` y
+> `EMAIL_USE_TLS=0`.
+
+Para comprobar que todo funciona antes de probar la web:
+
+```bat
+python manage.py probar_correo tu_correo_personal@gmail.com
+```
+
+Debe llegar un mensaje de «Prueba de correo de BirdWatch». Si falla, el comando
+muestra el error exacto de SMTP.
+
+> **Atajo:** `python manage.py configurar_correo` pregunta el proveedor, tu correo
+> y la contraseña de aplicación, escribe solo el `.env` y envía la prueba. Si el
+> envío falla, no guarda nada y explica el motivo.
+
+> Las cuentas sembradas con correos `@birdwatch.local` no son enrutables por SMTP.
+> Si vas a configurar envío real, cambia primero el correo en **Mi cuenta** (`/cuenta/`).
 
 ### 4.3 Identificar un ave
 
@@ -189,7 +246,8 @@ BirdNET descarta voces humanas, motores e insectos y exige **≥ 20 % de confian
 
 ### 4.5 Detener
 
-Doble clic en **`DETENER-BIRDWATCH.bat`** o cierra las ventanas "BirdNET" y "Django BirdWatch".
+Pulsa `Ctrl+C` en la consola de `runserver`. El comando personalizado cierra
+también el proceso de BirdNET que haya iniciado.
 
 ---
 
@@ -243,9 +301,12 @@ estaticos/                 TODOS los archivos estáticos en un solo lugar
   img/logo.png             Logo redondo
 medios/                    Fotos subidas (parques, avistamientos, noticias); no va a git
 servidor_birdnet.py        Servidor HTTP del analizador (bottle, puerto 8080)
-INICIAR-BIRDWATCH.bat      Atajo de arranque para Windows
-DETENER-BIRDWATCH.bat      Detención de servicios
+manage.py                  Comandos de Django (preparar, migrate, runserver…)
+requirements.txt           Dependencias (Django, psycopg, BirdNET, Pillow…)
 ```
+
+> La base de datos **siempre es PostgreSQL**; no se genera `db.sqlite3`.
+> `medios/`, `estaticos-compilados/`, `.venv/` y `.env` están en `.gitignore`.
 
 ---
 
@@ -371,9 +432,18 @@ también es accesible desde el botón **Editar carrusel** en la propia página d
 
 | Variable | Uso |
 |----------|-----|
-| `DB_ENGINE=sqlite` | Base local `db.sqlite3` (sin PostgreSQL). |
-| `DATABASE_URL` | Cadena PostgreSQL, p. ej. `postgres://usuario:clave@servidor:5432/birdwatch`. |
+| `DATABASE_URL` | URL **obligatoriamente PostgreSQL**, p. ej. `postgres://usuario:clave@servidor:5432/birdwatch`. Si el esquema no es `postgres`/`postgresql`, la app no arranca. |
 | `BIRDNET_URL` | URL del analizador (por defecto `http://localhost:8080`). |
+| `BIRDWATCH_SIN_BIRDNET=1` | No inicia el subproceso BirdNET (solo la web). |
+| `BIRDWATCH_ADMIN_PASSWORD` | Clave del superusuario sembrado (por defecto `1234` en local). |
+| `BIRDWATCH_USUARIO_PASSWORD` | Clave del usuario de prueba sembrado (por defecto `clave1234`). |
+| `INTENTOS_ACCESO_MAXIMOS` | Fallos de login antes del bloqueo (por defecto 3). |
+| `BLOQUEO_ACCESO_MINUTOS` | Duración del bloqueo de cuenta (por defecto 15). |
+| `CODIGO_RECUPERACION_MINUTOS` | Vigencia del código de recuperación (por defecto 15). |
+| `EMAIL_HOST` / `EMAIL_PORT` / `EMAIL_HOST_USER` / `EMAIL_HOST_PASSWORD` | Servidor SMTP. Al definir `EMAIL_HOST`, el backend SMTP se activa solo. |
+| `EMAIL_USE_TLS` / `EMAIL_USE_SSL` | Seguridad del SMTP: TLS en 587 (por defecto) o SSL en 465. |
+| `EMAIL_FROM` | Remitente visible, p. ej. `BirdWatch <tucorreo@gmail.com>`. |
+| `EMAIL_BACKEND` | Solo si quieres forzar un backend distinto (consola, archivo, SMTP…). |
 | `DJANGO_CSRF_ORIGINS` | Orígenes adicionales para HTTPS. |
 | `DJANGO_SECRET_KEY` | Secreto obligatorio en producción (nunca el valor por defecto). |
 | `DJANGO_DEBUG=1` | **Solo desarrollo local**. Por defecto es `0` (seguro). |
@@ -382,8 +452,8 @@ también es accesible desde el botón **Editar carrusel** en la propia página d
 ### Seguridad y validaciones aplicadas (informe QA v4.0)
 
 - `DEBUG` nace desactivado, `ALLOWED_HOSTS` es explícito y hay páginas propias
-  para los errores 400, 403, 404 y 500 (`plantillas/400.html`, etc.). El script
-  `INICIAR-BIRDWATCH.bat` activa `DJANGO_DEBUG=1` únicamente para el arranque local.
+  para los errores 400, 403, 404 y 500 (`plantillas/400.html`, etc.). Para
+  desarrollo local activa `DJANGO_DEBUG=1` de forma explícita.
 - Los comentarios están limitados a 1000 caracteres (`maxlength` + `CharField`).
   Las cargas que superen `DATA_UPLOAD_MAX_MEMORY_SIZE` se capturan en la vista y
   en `birdwatch/middleware.py`, con un mensaje amigable en vez de una traza.
@@ -398,10 +468,10 @@ también es accesible desde el botón **Editar carrusel** en la propia página d
   *sticky footer* y el mapa restringe el encuadre (`minZoom`, `maxBounds`,
   `noWrap`) y cambia a OpenStreetMap si fallan las teselas de Esri.
 
-Para verificar los cambios con SQLite:
+Para verificar los cambios contra PostgreSQL (Django crea una base temporal
+`test_birdwatch` y la borra al terminar):
 
 ```
-set DB_ENGINE=sqlite
 set DJANGO_DEBUG=0
 python manage.py test
 ```
@@ -424,10 +494,13 @@ Comandos útiles:
 
 ## 12. Notas técnicas
 
+- El proyecto está atado a **PostgreSQL**: `settings.py` valida `DATABASE_URL`
+  y rechaza cualquier otro motor. No se admite SQLite ni `DB_ENGINE`.
 - `birdnet_analyzer` 2.4 ya no trae su módulo `server`; `servidor_birdnet.py`
   reimplementa la API con `bottle`.
-- Si faltan los archivos V2.4 en `checkpoints/`, se descargan de un espejo público en
-  Hugging Face; el dominio original (`tuc.cloud`) no siempre resuelve.
+- Si faltan los archivos V2.4 en la carpeta `checkpoints/V2.4` del paquete
+  `birdnet_analyzer`, se descargan de un espejo público en Hugging Face; el
+  dominio original (`tuc.cloud`) no siempre resuelve.
 - El servidor BirdNET usa un solo hilo (configuración global no segura entre hilos).
 - Las grabaciones del analizador van a `%TEMP%\birdwatch-subidas`.
 - Las fotos subidas van a `medios/` (`avistamientos/`, `noticias/`, `parques/`).

@@ -491,15 +491,11 @@ def historial(request):
 
 def estado(request):
     """Estado de los servicios para el panel de la página de identificación."""
-    motor = (
-        "sqlite"
-        if settings.DATABASES["default"]["ENGINE"].endswith("sqlite3")
-        else "postgres"
-    )
     return JsonResponse(
         {
-            "motor": motor,
-            "postgres": motor == "postgres",
+            # BirdWatch solo admite PostgreSQL (ver birdwatch/settings.py).
+            "motor": "postgres",
+            "postgres": True,
             "birdnet": comprobar_servicio(),
         }
     )

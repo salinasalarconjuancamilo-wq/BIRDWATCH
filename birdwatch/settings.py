@@ -4,9 +4,35 @@ Aves de San Antonio del Tequendama, Cundinamarca, Colombia.
 """
 from pathlib import Path
 import os
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
+
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+
+def _cargar_env(ruta):
+    """Carga variables desde ``.env`` sin dependencias externas.
+
+    Permite configurar DATABASE_URL, SMTP, etc. editando un solo archivo
+    local (que está en .gitignore). Las variables ya definidas en el sistema
+    tienen prioridad; las comillas simples/dobles se eliminan.
+    """
+    if not ruta.is_file():
+        return
+    for linea in ruta.read_text(encoding="utf-8").splitlines():
+        linea = linea.strip()
+        if not linea or linea.startswith("#") or "=" not in linea:
+            continue
+        clave, valor = linea.split("=", 1)
+        clave = clave.strip()
+        valor = valor.strip()
+        if len(valor) >= 2 and valor[0] == valor[-1] and valor[0] in "'\"":
+            valor = valor[1:-1]
+        os.environ.setdefault(clave, valor)
+
+
+_cargar_env(BASE_DIR / ".env")
 
 # Nota de seguridad: en un despliegue real nunca uses SECRET_KEY por defecto.
 SECRET_KEY = os.environ.get(
@@ -90,37 +116,33 @@ TEMPLATES = [
 WSGI_APPLICATION = "birdwatch.wsgi.application"
 
 # ------------------------------------------------------------------ Base de datos
+# BirdWatch funciona ÚNICAMENTE con PostgreSQL. No hay modo SQLite.
 # Por defecto apunta al PostgreSQL local del equipo (servicio del sistema,
-# puerto 5432). Antes usaba el PostgreSQL portátil del proyecto en 5433.
-# Se puede sobreescribir con la variable de entorno DATABASE_URL, por ejemplo:
+# puerto 5432). Se puede sobreescribir con la variable de entorno DATABASE_URL:
 #   set DATABASE_URL=postgres://usuario:clave@servidor:5432/basedatos
-#
-# Para equipos sin PostgreSQL se puede usar SQLite con la variable de entorno
-# DB_ENGINE=sqlite (el archivo de la base queda en db.sqlite3).
-if os.environ.get("DB_ENGINE", "").strip().lower() == "sqlite":
-    DATABASES = {
-        "default": {
-            "ENGINE": "django.db.backends.sqlite3",
-            "NAME": BASE_DIR / "db.sqlite3",
-        }
-    }
-else:
-    DATABASE_URL = os.environ.get(
-        "DATABASE_URL", "postgres://birdwatch:birdwatch@localhost:5432/birdwatch"
+DATABASE_URL = os.environ.get(
+    "DATABASE_URL", "postgres://birdwatch:birdwatch@localhost:5432/birdwatch"
+).strip()
+
+_u = urlparse(DATABASE_URL)
+if _u.scheme not in {"postgres", "postgresql"}:
+    raise ImproperlyConfigured(
+        "DATABASE_URL debe ser una URL de PostgreSQL, por ejemplo "
+        "postgres://usuario:clave@localhost:5432/birdwatch. "
+        f"Valor recibido: {DATABASE_URL!r}"
     )
 
-    _u = urlparse(DATABASE_URL)
-    DATABASES = {
-        "default": {
-            "ENGINE": "django.db.backends.postgresql",
-            "NAME": _u.path.lstrip("/") or "birdwatch",
-            "USER": _u.username or "birdwatch",
-            "PASSWORD": _u.password or "birdwatch",
-            "HOST": _u.hostname or "localhost",
-            "PORT": _u.port or 5432,
-            "CONN_MAX_AGE": 60,
-        }
+DATABASES = {
+    "default": {
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": unquote(_u.path.lstrip("/")) or "birdwatch",
+        "USER": unquote(_u.username or "") or "birdwatch",
+        "PASSWORD": unquote(_u.password or ""),
+        "HOST": _u.hostname or "localhost",
+        "PORT": _u.port or 5432,
+        "CONN_MAX_AGE": 60,
     }
+}
 
 # ------------------------------------------------------------------ Autenticación
 LOGIN_URL = "/entrar/"
@@ -153,17 +175,26 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024  # 5 MB
 FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024  # 5 MB
 
 # ------------------------------------------------------------------ Correo electrónico
-# Por defecto los mensajes se imprimen en la consola (desarrollo). Para envío real,
-# define EMAIL_HOST, EMAIL_HOST_USER, EMAIL_HOST_PASSWORD y EMAIL_FROM.
-EMAIL_BACKEND = os.environ.get(
-    "EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend"
-)
-EMAIL_HOST = os.environ.get("EMAIL_HOST", "")
+# Configuración mediante variables de entorno o el archivo local `.env`.
+# Si defines EMAIL_HOST, el backend SMTP se activa automáticamente; si no,
+# los mensajes se imprimen en la consola (modo desarrollo).
+EMAIL_HOST = os.environ.get("EMAIL_HOST", "").strip()
 EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
-EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
+EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "").strip()
 EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
-EMAIL_USE_TLS = os.environ.get("EMAIL_USE_TLS", "1") == "1"
-DEFAULT_FROM_EMAIL = os.environ.get("EMAIL_FROM", "BirdWatch <no-reply@birdwatch.local>")
+EMAIL_USE_SSL = os.environ.get("EMAIL_USE_SSL", "0") == "1"
+EMAIL_USE_TLS = os.environ.get("EMAIL_USE_TLS", "1") == "1" and not EMAIL_USE_SSL
+EMAIL_TIMEOUT = int(os.environ.get("EMAIL_TIMEOUT", "20"))
+
+_BACKEND_SMTP = "django.core.mail.backends.smtp.EmailBackend"
+_BACKEND_CONSOLA = "django.core.mail.backends.console.EmailBackend"
+# Sin EMAIL_BACKEND explícito: usa SMTP cuando hay servidor configurado.
+EMAIL_BACKEND = os.environ.get(
+    "EMAIL_BACKEND", _BACKEND_SMTP if EMAIL_HOST else _BACKEND_CONSOLA
+)
+DEFAULT_FROM_EMAIL = os.environ.get(
+    "EMAIL_FROM", EMAIL_HOST_USER or "BirdWatch <no-reply@birdwatch.local>"
+)
 CODIGO_RECUPERACION_MINUTOS = int(os.environ.get("CODIGO_RECUPERACION_MINUTOS", "15"))
 
 # ------------------------------------------------------------------ Identidad del sitio
